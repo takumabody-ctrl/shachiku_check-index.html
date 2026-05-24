@@ -1,0 +1,2172 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>社畜度チェッカー ＆ 人生損失計算機｜あなたが会社に置いてきた金額を可視化</title>
+<meta name="description" content="YesNoチェックじゃない。社畜が失っている金額・時間を年間で計算する無料ツール。サービス残業・有給未消化・昼休み侵食すべて換算。">
+<meta name="theme-color" content="#0a0a0f">
+<meta property="og:title" content="社畜度チェッカー ＆ 人生損失計算機">
+<meta property="og:description" content="あなたの社畜度は○点。年間○○万円を会社に置いてきています。">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700;900&family=JetBrains+Mono:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  /* ========== ベース ========== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: #0a0a0f;
+    color: #f1f5f9;
+    line-height: 1.7;
+    overflow-x: hidden;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(circle at 15% 8%, rgba(249, 115, 22, 0.10), transparent 50%),
+      radial-gradient(circle at 85% 55%, rgba(239, 68, 68, 0.06), transparent 55%),
+      radial-gradient(circle at 50% 100%, rgba(251, 191, 36, 0.05), transparent 60%);
+    background-attachment: fixed;
+    position: relative;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(255,255,255,0.012) 0px,
+      rgba(255,255,255,0.012) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    pointer-events: none;
+    z-index: 1;
+  }
+  .container {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 16px;
+    position: relative;
+    z-index: 2;
+  }
+
+  /* ========== 起動オーバーレイ ========== */
+  .boot-overlay {
+    position: fixed;
+    inset: 0;
+    background: #0a0a0f;
+    z-index: 999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    animation: bootFadeOut 2.4s ease forwards;
+    pointer-events: none;
+    padding: 20px;
+  }
+  @keyframes bootFadeOut {
+    0%, 60% { opacity: 1; pointer-events: all; }
+    100% { opacity: 0; visibility: hidden; pointer-events: none; }
+  }
+  .typewriter-line {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(18px, 5vw, 28px);
+    color: #f97316;
+    letter-spacing: 0.2em;
+    text-shadow: 0 0 20px rgba(249, 115, 22, 0.5);
+    font-weight: 900;
+    text-align: center;
+    overflow: hidden;
+    white-space: nowrap;
+    border-right: 2px solid #f97316;
+    width: 0;
+    animation: typing 1.2s steps(20) forwards, caret 0.4s step-end infinite;
+  }
+  @keyframes typing {
+    from { width: 0; }
+    to { width: 19ch; }
+  }
+  @keyframes caret {
+    50% { border-color: transparent; }
+  }
+  .typewriter-sub {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    color: #94a3b8;
+    letter-spacing: 0.25em;
+    margin-top: 14px;
+    opacity: 0;
+    animation: fadeInDelay 0.6s ease forwards;
+    animation-delay: 1.3s;
+  }
+  @keyframes fadeInDelay {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  /* ========== ヘッダー ========== */
+  .header {
+    text-align: center;
+    padding: 32px 0 28px;
+    animation: fadeDown 0.8s ease;
+    animation-delay: 2.4s;
+    animation-fill-mode: backwards;
+  }
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .header-badges {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
+  }
+  .reality-tag {
+    display: inline-block;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    color: #f97316;
+    letter-spacing: 0.3em;
+    padding: 5px 12px;
+    border: 1px solid #3a1a00;
+    border-radius: 2px;
+    text-transform: uppercase;
+    background: rgba(249, 115, 22, 0.06);
+  }
+  .series-tag {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 9.5px;
+    color: #94a3b8;
+    letter-spacing: 0.3em;
+    padding: 5px 12px;
+    border: 1px solid #3a1a00;
+    border-radius: 2px;
+    text-transform: uppercase;
+  }
+  h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(24px, 6.5vw, 36px);
+    font-weight: 900;
+    line-height: 1.15;
+    margin-bottom: 8px;
+    letter-spacing: 0.04em;
+  }
+  h1 .h1-line1 {
+    display: block;
+    font-size: 0.5em;
+    color: #f97316;
+    letter-spacing: 0.2em;
+    margin-bottom: 6px;
+  }
+  h1 .h1-line2 {
+    display: block;
+    background: linear-gradient(135deg, #f97316 0%, #fbbf24 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 0 30px rgba(249, 115, 22, 0.3);
+  }
+  .catchphrase {
+    font-size: 14px;
+    color: #cbd5e1;
+    margin: 18px auto 6px;
+    max-width: 540px;
+    line-height: 1.8;
+    font-weight: 600;
+  }
+  .catchphrase strong { color: #fbbf24; }
+  .subcopy {
+    font-size: 12px;
+    color: #94a3b8;
+    max-width: 520px;
+    margin: 0 auto 18px;
+    line-height: 1.7;
+  }
+  .warning-note {
+    display: inline-block;
+    font-size: 11px;
+    color: #f97316;
+    padding: 8px 16px;
+    border: 1px dashed rgba(249, 115, 22, 0.4);
+    border-radius: 2px;
+    letter-spacing: 0.02em;
+    background: rgba(249, 115, 22, 0.04);
+    margin-top: 8px;
+  }
+
+  /* ========== セクション ========== */
+  .section {
+    background: linear-gradient(180deg, rgba(24, 10, 0, 0.95), rgba(20, 8, 0, 0.95));
+    border: 1px solid #3a1a00;
+    border-radius: 2px;
+    padding: 26px 22px;
+    margin: 18px 0;
+    backdrop-filter: blur(8px);
+    animation: fadeUp 0.7s ease;
+    position: relative;
+  }
+  .section::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 40px; height: 2px;
+    background: linear-gradient(90deg, #f97316, transparent);
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .step-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    color: #f97316;
+    letter-spacing: 0.3em;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .step-label::before { content: '▶'; color: #f97316; font-size: 9px; }
+  .section-title {
+    font-size: 17px;
+    font-weight: 900;
+    color: #f1f5f9;
+    margin-bottom: 22px;
+    letter-spacing: 0.02em;
+  }
+
+  /* ========== フィールド ========== */
+  .field { margin-bottom: 24px; }
+  .field:last-child { margin-bottom: 0; }
+  .field-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    color: #94a3b8;
+    margin-bottom: 10px;
+    letter-spacing: 0.04em;
+  }
+  .field-label .badge-mini {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    color: #f97316;
+    letter-spacing: 0.1em;
+  }
+  .field-label .req {
+    font-size: 9px;
+    background: #f97316;
+    color: #0a0a0f;
+    padding: 2px 6px;
+    border-radius: 2px;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+  }
+  .field-label .opt {
+    font-size: 9px;
+    background: #334155;
+    color: #cbd5e1;
+    padding: 2px 6px;
+    border-radius: 2px;
+    font-weight: 700;
+  }
+  .hint { font-size: 10.5px; color: #64748b; margin-top: 6px; line-height: 1.6; }
+
+  /* ========== スライダー ========== */
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    background: linear-gradient(to right, #f97316 0%, #fbbf24 var(--pct, 50%), #3a1a00 var(--pct, 50%));
+    border-radius: 0;
+    outline: none;
+    margin: 14px 0;
+    touch-action: pan-x;
+    -ms-touch-action: pan-x;
+    position: relative;
+    z-index: 2;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: #0a0a0f;
+    border: 2px solid #f97316;
+    cursor: grab;
+    box-shadow: 0 0 14px rgba(249, 115, 22, 0.6);
+    transition: transform 0.18s;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+  input[type="range"]::-webkit-slider-thumb:active { cursor: grabbing; transform: scale(1.2); }
+  input[type="range"]::-moz-range-thumb {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: #0a0a0f;
+    border: 2px solid #f97316;
+    cursor: grab;
+    box-shadow: 0 0 14px rgba(249, 115, 22, 0.6);
+  }
+  .slider-touch { padding: 8px 0; position: relative; z-index: 2; touch-action: pan-x; }
+  .slider-marks {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: #475569;
+    font-family: 'Orbitron', sans-serif;
+    letter-spacing: 0.06em;
+  }
+
+  /* 大数字 */
+  .big-num-display { text-align: center; margin: 8px 0 12px; }
+  .big-num {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 38px;
+    font-weight: 900;
+    color: #fbbf24;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    text-shadow: 0 0 20px rgba(251, 191, 36, 0.5), 0 0 40px rgba(249, 115, 22, 0.3);
+  }
+  .big-num .yen { font-size: 22px; color: #94a3b8; margin-right: 2px; vertical-align: top; }
+  .big-num .unit { font-size: 14px; color: #94a3b8; font-family: 'Noto Sans JP', sans-serif; margin-left: 6px; font-weight: 400; }
+
+  /* リアルタイムプレビュー */
+  .live-preview {
+    margin-top: 14px;
+    padding: 12px 16px;
+    background: rgba(249, 115, 22, 0.06);
+    border: 1px solid rgba(249, 115, 22, 0.25);
+    border-left: 3px solid #f97316;
+    border-radius: 2px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .live-preview .lbl { color: #94a3b8; letter-spacing: 0.05em; }
+  .live-preview .val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 16px;
+    font-weight: 800;
+    color: #fbbf24;
+    text-shadow: 0 0 10px rgba(251, 191, 36, 0.3);
+  }
+  .live-preview .val.warn { color: #ef4444; text-shadow: 0 0 10px rgba(239, 68, 68, 0.3); }
+
+  /* ========== ボタングループ ========== */
+  .btn-grid { display: grid; gap: 8px; }
+  .btn-grid.col-2 { grid-template-columns: 1fr 1fr; }
+  .btn-grid.col-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .btn-grid.col-4 { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 520px) {
+    .btn-grid.col-4 { grid-template-columns: 1fr 1fr; }
+    .btn-grid.col-3 { grid-template-columns: 1fr 1fr; }
+  }
+  .opt-btn {
+    background: #180a00;
+    border: 1px solid #3a1a00;
+    color: #94a3b8;
+    padding: 13px 8px;
+    border-radius: 2px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+    font-family: inherit;
+    text-align: center;
+    line-height: 1.4;
+  }
+  .opt-btn:hover {
+    border-color: rgba(249, 115, 22, 0.5);
+    color: #f1f5f9;
+    transform: translateY(-1px);
+  }
+  .opt-btn.active {
+    background: linear-gradient(135deg, rgba(249, 115, 22, 0.25), rgba(251, 191, 36, 0.12));
+    border-color: #f97316;
+    color: #fbbf24;
+    box-shadow: 0 0 18px rgba(249, 115, 22, 0.3);
+  }
+  .opt-btn small { display: block; font-size: 10px; color: #64748b; margin-top: 2px; font-weight: 500; }
+  .opt-btn.active small { color: rgba(251, 191, 36, 0.7); }
+
+  /* ========== カテゴリ ========== */
+  .category-block {
+    margin-bottom: 20px;
+    border: 1px solid #3a1a00;
+    border-radius: 2px;
+    overflow: hidden;
+    background: linear-gradient(180deg, rgba(24, 10, 0, 0.6), rgba(20, 8, 0, 0.6));
+  }
+  .category-head {
+    padding: 14px 16px;
+    background: linear-gradient(135deg, rgba(249, 115, 22, 0.10), rgba(251, 191, 36, 0.06));
+    border-bottom: 1px solid #3a1a00;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .category-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 900;
+    color: #f1f5f9;
+    letter-spacing: 0.02em;
+  }
+  .category-name .emoji { font-size: 18px; }
+  .category-count {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 12px;
+    font-weight: 800;
+    color: #94a3b8;
+  }
+  .category-count.has { color: #f97316; text-shadow: 0 0 10px rgba(249, 115, 22, 0.3); }
+  .category-count.high { color: #ef4444; text-shadow: 0 0 10px rgba(239, 68, 68, 0.4); }
+  .check-list {
+    padding: 12px 14px;
+    display: grid;
+    gap: 6px;
+  }
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #0a0a0f;
+    border: 1px solid #1a0a00;
+    padding: 11px 14px;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.18s;
+    font-size: 12.5px;
+    color: #cbd5e1;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+  .check-row:hover { border-color: rgba(249, 115, 22, 0.4); }
+  .check-row input[type="checkbox"] {
+    width: 16px; height: 16px;
+    accent-color: #f97316;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .check-row.checked {
+    background: rgba(249, 115, 22, 0.06);
+    border-color: rgba(249, 115, 22, 0.5);
+    color: #fbbf24;
+  }
+  .check-row .yen-tag {
+    margin-left: auto;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    color: #ef4444;
+    font-weight: 800;
+    background: rgba(239, 68, 68, 0.10);
+    padding: 2px 6px;
+    border-radius: 2px;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .check-row.checked .yen-tag { opacity: 1; }
+
+  /* ========== ミニスコアフロート ========== */
+  .mini-score {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    z-index: 50;
+    background: linear-gradient(135deg, rgba(24, 10, 0, 0.98), rgba(58, 26, 0, 0.95));
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(249, 115, 22, 0.5);
+    border-radius: 2px;
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+    font-size: 11px;
+    min-width: 140px;
+    transition: transform 0.3s;
+  }
+  .mini-score .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .mini-score .lbl { color: #94a3b8; font-weight: 700; letter-spacing: 0.05em; }
+  .mini-score .val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 16px;
+    font-weight: 900;
+    color: #f97316;
+    text-shadow: 0 0 10px rgba(249, 115, 22, 0.4);
+  }
+  .mini-score .val.yen { color: #fbbf24; }
+  @media (max-width: 520px) {
+    .mini-score { min-width: 130px; right: 12px; bottom: 12px; padding: 8px 12px; }
+    .mini-score .val { font-size: 14px; }
+  }
+
+  /* ========== CTA ========== */
+  .cta-wrap { text-align: center; margin: 32px 0 12px; }
+  .cta-btn {
+    background: linear-gradient(135deg, #f97316 0%, #fbbf24 100%);
+    border: none;
+    color: #0a0a0f;
+    padding: 22px 56px;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.25em;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 0 32px rgba(249, 115, 22, 0.4), 0 4px 14px rgba(0, 0, 0, 0.4);
+    text-transform: uppercase;
+  }
+  .cta-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 50px rgba(249, 115, 22, 0.6), 0 8px 24px rgba(0, 0, 0, 0.5);
+  }
+  .cta-wrap.calculated .cta-btn {
+    background: linear-gradient(135deg, #180a00, #3a1a00);
+    color: #94a3b8;
+    box-shadow: 0 0 12px rgba(249, 115, 22, 0.2);
+  }
+  .cta-wrap.calculated .cta-btn:hover { color: #fbbf24; }
+
+  /* ========== 結果 ========== */
+  #resultArea { display: none; }
+  #resultArea.show { display: block; animation: resultReveal 0.8s cubic-bezier(0.4, 0, 0.2, 1); }
+  @keyframes resultReveal {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .result-block { animation: blockReveal 0.6s ease backwards; }
+  .result-block:nth-child(1) { animation-delay: 0.0s; }
+  .result-block:nth-child(2) { animation-delay: 0.15s; }
+  .result-block:nth-child(3) { animation-delay: 0.30s; }
+  .result-block:nth-child(4) { animation-delay: 0.45s; }
+  .result-block:nth-child(5) { animation-delay: 0.60s; }
+  .result-block:nth-child(6) { animation-delay: 0.75s; }
+  .result-block:nth-child(7) { animation-delay: 0.90s; }
+  .result-block:nth-child(8) { animation-delay: 1.05s; }
+  @keyframes blockReveal {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ① メイン表示 */
+  .main-result {
+    background: linear-gradient(180deg, rgba(24, 10, 0, 0.98), rgba(20, 8, 0, 0.98));
+    border: 2px solid #f97316;
+    border-radius: 2px;
+    padding: 28px 20px;
+    margin: 20px 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .main-result::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 60px; height: 2px;
+    background: linear-gradient(90deg, #f97316, transparent);
+  }
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    align-items: center;
+  }
+  @media (max-width: 520px) { .main-grid { grid-template-columns: 1fr; } }
+  .main-cell {
+    text-align: center;
+    padding: 12px;
+  }
+  .main-cell .lbl {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    color: #94a3b8;
+    letter-spacing: 0.25em;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+  .main-cell .num {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(50px, 12vw, 78px);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  .main-cell.score .num {
+    background: linear-gradient(180deg, #f97316 0%, #ea580c 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 0 60px rgba(249, 115, 22, 0.5);
+    filter: drop-shadow(0 0 20px rgba(249, 115, 22, 0.4));
+  }
+  .main-cell.loss .num {
+    background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 0 60px rgba(251, 191, 36, 0.5);
+    filter: drop-shadow(0 0 20px rgba(251, 191, 36, 0.4));
+  }
+  .main-cell .unit {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 18px;
+    color: #94a3b8;
+    font-weight: 700;
+    margin-left: 4px;
+  }
+  .main-cell .yen-prefix {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 28px;
+    color: #94a3b8;
+    margin-right: 4px;
+    vertical-align: top;
+    line-height: 1.5;
+  }
+  .main-cell .sub {
+    font-size: 11px;
+    color: #94a3b8;
+    margin-top: 8px;
+    font-family: 'Orbitron', sans-serif;
+    letter-spacing: 0.1em;
+  }
+  .main-divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #3a1a00, transparent);
+    margin: 14px 0;
+  }
+  .main-level {
+    text-align: center;
+    margin-top: 14px;
+  }
+  .level-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 22px;
+    border: 2px solid;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    border-radius: 0;
+  }
+  .level-badge .icon { font-size: 20px; line-height: 1; }
+  .level-msg {
+    font-size: 13px;
+    color: #cbd5e1;
+    margin-top: 12px;
+    line-height: 1.7;
+    max-width: 480px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .percentile {
+    display: inline-block;
+    margin-top: 12px;
+    padding: 6px 14px;
+    background: rgba(239, 68, 68, 0.10);
+    border: 1px dashed rgba(239, 68, 68, 0.4);
+    border-radius: 999px;
+    font-size: 12px;
+    color: #fca5a5;
+    font-weight: 700;
+  }
+  .percentile strong { color: #ef4444; font-family: 'Orbitron', sans-serif; font-weight: 900; margin: 0 4px; }
+  /* レベル別 */
+  .lv-1 .level-badge { border-color: #22c55e; color: #22c55e; }
+  .lv-2 .level-badge { border-color: #3b82f6; color: #3b82f6; }
+  .lv-3 .level-badge { border-color: #fbbf24; color: #fbbf24; }
+  .lv-4 .level-badge { border-color: #f97316; color: #f97316; }
+  .lv-5 .level-badge { border-color: #ef4444; color: #ef4444; }
+  .lv-6 .level-badge {
+    border-color: #b91c1c; color: #fca5a5;
+    background: rgba(239, 68, 68, 0.10);
+    animation: critPulse 1.6s ease-in-out infinite;
+  }
+  @keyframes critPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+    50% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+  }
+
+  /* ② 損失内訳カード */
+  .loss-cards-section {
+    margin: 18px 0;
+  }
+  .loss-cards-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 12px;
+    color: #f97316;
+    letter-spacing: 0.2em;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+  }
+  .loss-cards-sub {
+    font-size: 11px;
+    color: #94a3b8;
+    margin-bottom: 14px;
+  }
+  .loss-cards-wrap {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  @media (max-width: 480px) { .loss-cards-wrap { grid-template-columns: 1fr; } }
+  .loss-card {
+    background: linear-gradient(180deg, rgba(24, 10, 0, 0.95), rgba(20, 8, 0, 0.95));
+    border: 1px solid #3a1a00;
+    border-radius: 2px;
+    padding: 16px 14px;
+    cursor: pointer;
+    transition: all 0.22s;
+    position: relative;
+  }
+  .loss-card:hover {
+    border-color: rgba(249, 115, 22, 0.5);
+    transform: translateY(-1px);
+  }
+  .loss-card.zero { opacity: 0.4; }
+  .loss-card-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .loss-card-head .emoji { font-size: 18px; }
+  .loss-card-head .name {
+    font-size: 12px;
+    color: #cbd5e1;
+    font-weight: 700;
+  }
+  .loss-card-amount {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 22px;
+    font-weight: 900;
+    color: #fbbf24;
+    text-shadow: 0 0 12px rgba(251, 191, 36, 0.4);
+    line-height: 1.1;
+  }
+  .loss-card-amount .yen { font-size: 13px; color: #94a3b8; }
+  .loss-card-amount .unit { font-size: 12px; color: #94a3b8; font-family: 'Noto Sans JP', sans-serif; font-weight: 400; }
+  .loss-card.zero .loss-card-amount { color: #475569; text-shadow: none; }
+  .loss-card-basis {
+    display: none;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed #3a1a00;
+    font-size: 10.5px;
+    color: #94a3b8;
+    line-height: 1.6;
+  }
+  .loss-card.open .loss-card-basis { display: block; }
+  .loss-card-tap {
+    margin-top: 6px;
+    font-size: 9.5px;
+    color: #64748b;
+    font-family: 'Orbitron', sans-serif;
+    letter-spacing: 0.1em;
+  }
+
+  /* ③ 生涯損失 */
+  .lifetime-card {
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.10), rgba(249, 115, 22, 0.04));
+    border: 2px solid rgba(239, 68, 68, 0.4);
+    border-radius: 2px;
+    padding: 24px 20px;
+    margin: 18px 0;
+    text-align: center;
+    position: relative;
+  }
+  .lifetime-card::before {
+    content: 'LIFETIME LOSS';
+    position: absolute;
+    top: -8px;
+    right: 12px;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 8px;
+    background: #ef4444;
+    color: #fff;
+    padding: 2px 6px;
+    letter-spacing: 0.15em;
+    font-weight: 900;
+  }
+  .lifetime-card .calc-line {
+    font-size: 12px;
+    color: #cbd5e1;
+    margin-bottom: 10px;
+    letter-spacing: 0.02em;
+  }
+  .lifetime-card .calc-line .hl {
+    font-family: 'Orbitron', sans-serif;
+    color: #fbbf24;
+    font-weight: 800;
+  }
+  .lifetime-amount {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(40px, 11vw, 60px);
+    font-weight: 900;
+    color: #ef4444;
+    text-shadow: 0 0 30px rgba(239, 68, 68, 0.5);
+    line-height: 1;
+    margin: 10px 0;
+  }
+  .lifetime-amount .yen { font-size: 24px; color: #94a3b8; margin-right: 2px; vertical-align: top; }
+  .lifetime-amount .unit { font-size: 18px; color: #94a3b8; font-family: 'Noto Sans JP', sans-serif; font-weight: 700; }
+  .lifetime-conv-title {
+    font-size: 12px;
+    color: #94a3b8;
+    margin: 16px 0 10px;
+    letter-spacing: 0.05em;
+  }
+  .lifetime-conv-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+  }
+  @media (max-width: 480px) { .lifetime-conv-grid { grid-template-columns: 1fr; } }
+  .lifetime-conv-item {
+    background: #0a0a0f;
+    border: 1px solid #3a1a00;
+    border-radius: 2px;
+    padding: 12px 8px;
+  }
+  .lifetime-conv-item .emoji { font-size: 22px; line-height: 1; margin-bottom: 4px; display: block; }
+  .lifetime-conv-item .lbl { font-size: 10.5px; color: #94a3b8; margin-bottom: 4px; }
+  .lifetime-conv-item .val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 22px;
+    font-weight: 900;
+    color: #fbbf24;
+    text-shadow: 0 0 10px rgba(251, 191, 36, 0.4);
+    line-height: 1.1;
+  }
+  .lifetime-conv-item .val .unit { font-size: 12px; color: #94a3b8; font-family: 'Noto Sans JP', sans-serif; font-weight: 400; margin-left: 2px; }
+
+  /* ④ レーダー */
+  .radar-card {
+    background: linear-gradient(180deg, rgba(24, 10, 0, 0.95), rgba(20, 8, 0, 0.95));
+    border: 1px solid #3a1a00;
+    border-radius: 2px;
+    padding: 22px 20px;
+    margin: 18px 0;
+    text-align: center;
+  }
+  .radar-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    color: #f97316;
+    letter-spacing: 0.2em;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+    text-align: left;
+  }
+  .radar-sub {
+    font-size: 11.5px;
+    color: #94a3b8;
+    margin-bottom: 14px;
+    text-align: left;
+    line-height: 1.6;
+  }
+  .radar-svg {
+    max-width: 320px;
+    width: 100%;
+    height: auto;
+  }
+  .radar-legend {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 14px;
+    font-size: 11px;
+    text-align: left;
+  }
+  .legend-item {
+    background: #0a0a0f;
+    border: 1px solid #3a1a00;
+    border-radius: 2px;
+    padding: 8px 12px;
+    color: #cbd5e1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .legend-item.top {
+    border-color: rgba(239, 68, 68, 0.5);
+    background: rgba(239, 68, 68, 0.06);
+  }
+  .legend-item .lbl { font-size: 11px; }
+  .legend-item .val {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 800;
+    color: #f97316;
+    font-size: 12px;
+  }
+  .legend-item.top .val { color: #fca5a5; text-shadow: 0 0 8px rgba(239, 68, 68, 0.4); }
+  .legend-item.top .badge {
+    background: #ef4444;
+    color: #fff;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 8px;
+    padding: 2px 6px;
+    border-radius: 2px;
+    letter-spacing: 0.1em;
+    font-weight: 800;
+  }
+
+  /* ⑤ 時給比較 */
+  .hourly-card {
+    background: linear-gradient(180deg, rgba(24, 10, 0, 0.95), rgba(20, 8, 0, 0.95));
+    border: 1px solid #3a1a00;
+    border-radius: 2px;
+    padding: 22px 20px;
+    margin: 18px 0;
+  }
+  .hourly-title {
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 15px;
+    color: #f1f5f9;
+    font-weight: 900;
+    margin-bottom: 16px;
+  }
+  .hourly-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 480px) { .hourly-grid { grid-template-columns: 1fr; } }
+  .hourly-cell {
+    background: #0a0a0f;
+    border: 1px solid #3a1a00;
+    border-radius: 2px;
+    padding: 14px;
+    text-align: center;
+  }
+  .hourly-cell .lbl { font-size: 11px; color: #94a3b8; margin-bottom: 6px; letter-spacing: 0.05em; }
+  .hourly-cell .val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    color: #cbd5e1;
+  }
+  .hourly-cell .val .yen { font-size: 14px; color: #64748b; }
+  .hourly-cell .val .unit { font-size: 12px; color: #64748b; font-family: 'Noto Sans JP', sans-serif; font-weight: 400; }
+  .hourly-cell.actual {
+    border-color: rgba(239, 68, 68, 0.4);
+    background: rgba(239, 68, 68, 0.04);
+  }
+  .hourly-cell.actual .val { color: #ef4444; text-shadow: 0 0 10px rgba(239, 68, 68, 0.3); }
+  .hourly-conclusion {
+    padding: 14px 16px;
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.10), rgba(249, 115, 22, 0.04));
+    border-left: 3px solid #ef4444;
+    border-radius: 2px;
+    font-size: 12.5px;
+    color: #cbd5e1;
+    line-height: 1.8;
+  }
+  .hourly-conclusion .hl { color: #fca5a5; font-weight: 800; }
+  .hourly-conclusion .num {
+    font-family: 'Orbitron', sans-serif;
+    color: #fbbf24;
+    font-weight: 800;
+  }
+
+  /* ⑥ アクション */
+  .action-card {
+    background: linear-gradient(135deg, rgba(249, 115, 22, 0.10), rgba(251, 191, 36, 0.03));
+    border: 1px solid rgba(249, 115, 22, 0.4);
+    border-left: 3px solid #f97316;
+    border-radius: 2px;
+    padding: 22px 20px;
+    margin: 18px 0;
+  }
+  .action-tag {
+    display: inline-block;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    color: #fbbf24;
+    letter-spacing: 0.2em;
+    background: rgba(251, 191, 36, 0.12);
+    padding: 3px 10px;
+    margin-bottom: 12px;
+    font-weight: 800;
+    border-radius: 2px;
+  }
+  .action-title {
+    font-size: 16px;
+    font-weight: 900;
+    color: #f1f5f9;
+    margin-bottom: 10px;
+  }
+  .action-target {
+    font-size: 12px;
+    color: #94a3b8;
+    margin-bottom: 12px;
+  }
+  .action-target .hl { color: #f97316; font-weight: 700; }
+  .action-body {
+    background: #0a0a0f;
+    border: 1px solid #3a1a00;
+    border-radius: 2px;
+    padding: 14px 16px;
+    margin-top: 10px;
+  }
+  .action-body .step {
+    font-size: 13px;
+    color: #fbbf24;
+    font-weight: 800;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .action-body .step::before { content: '▶'; color: #fbbf24; }
+  .action-body .desc {
+    font-size: 12px;
+    color: #cbd5e1;
+    line-height: 1.8;
+  }
+
+  /* ⑦ 統計パネル */
+  .stat-panel {
+    background: linear-gradient(180deg, rgba(24, 10, 0, 0.95), rgba(20, 8, 0, 0.95));
+    border: 1px solid #3a1a00;
+    border-radius: 2px;
+    padding: 22px 20px;
+    margin: 18px 0;
+  }
+  .stat-panel-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    color: #fbbf24;
+    letter-spacing: 0.2em;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+  .stat-panel-sub {
+    font-size: 11px;
+    color: #94a3b8;
+    margin-bottom: 14px;
+  }
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid #1a0a00;
+    font-size: 12.5px;
+  }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-row .lbl { color: #cbd5e1; }
+  .stat-row .val {
+    font-family: 'Orbitron', sans-serif;
+    color: #fbbf24;
+    font-weight: 800;
+    font-size: 16px;
+  }
+  .stat-row.danger .val { color: #ef4444; }
+
+  /* シェア */
+  .share-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 18px;
+  }
+  .share-btn {
+    background: #180a00;
+    border: 1px solid #3a1a00;
+    color: #cbd5e1;
+    padding: 13px 12px;
+    border-radius: 2px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.22s;
+    font-family: inherit;
+  }
+  .share-btn:hover { border-color: rgba(249, 115, 22, 0.5); background: #1f0e00; }
+  .share-btn.primary {
+    background: linear-gradient(135deg, rgba(249, 115, 22, 0.2), rgba(251, 191, 36, 0.1));
+    border-color: #f97316;
+  }
+
+  /* フッター */
+  footer {
+    text-align: center;
+    padding: 44px 16px 32px;
+    color: #475569;
+    font-size: 11px;
+    line-height: 1.9;
+  }
+  .footer-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px;
+    color: #f97316;
+    letter-spacing: 0.15em;
+    margin-bottom: 8px;
+  }
+  .footer-desc { font-size: 11px; color: #64748b; margin-bottom: 20px; line-height: 1.8; }
+  .disclaimer-block {
+    background: rgba(239, 68, 68, 0.06);
+    border: 1px solid rgba(239, 68, 68, 0.25);
+    border-left: 3px solid #ef4444;
+    border-radius: 2px;
+    padding: 14px 16px;
+    text-align: left;
+    margin: 18px 0;
+  }
+  .disclaimer-block .ttl {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    color: #fca5a5;
+    letter-spacing: 0.2em;
+    margin-bottom: 8px;
+    font-weight: 800;
+  }
+  .disclaimer-block ul { list-style: none; padding: 0; }
+  .disclaimer-block li {
+    font-size: 11px;
+    color: #cbd5e1;
+    padding: 3px 0;
+    padding-left: 14px;
+    position: relative;
+    line-height: 1.6;
+  }
+  .disclaimer-block li::before { content: '・'; position: absolute; left: 0; color: #ef4444; }
+  .sister-section {
+    margin: 28px 0 24px;
+    padding-top: 24px;
+    border-top: 1px solid #3a1a00;
+  }
+  .sister-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    color: #f97316;
+    letter-spacing: 0.25em;
+    margin-bottom: 12px;
+  }
+  .sister-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #180a00;
+    border: 1px solid #3a1a00;
+    border-radius: 2px;
+    padding: 12px 16px;
+    margin-bottom: 8px;
+    color: #cbd5e1;
+    text-decoration: none;
+    transition: all 0.25s;
+    font-size: 12.5px;
+    font-weight: 500;
+    gap: 8px;
+  }
+  .sister-link:hover { border-color: rgba(249, 115, 22, 0.5); color: #fbbf24; transform: translateX(4px); }
+  .sister-link .arrow { color: #f97316; font-family: 'Orbitron', sans-serif; }
+  .sister-link .price {
+    font-size: 10px;
+    background: rgba(249, 115, 22, 0.15);
+    color: #fbbf24;
+    padding: 2px 6px;
+    border-radius: 2px;
+    font-weight: 800;
+    font-family: 'Orbitron', sans-serif;
+    letter-spacing: 0.05em;
+  }
+  .sister-link .price.free { background: rgba(148, 163, 184, 0.15); color: #94a3b8; }
+  .sister-link .price.soon { background: rgba(251, 191, 36, 0.12); color: #fbbf24; }
+  .sister-link.disabled { cursor: not-allowed; opacity: 0.6; }
+  .note-link {
+    margin-top: 16px;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+  }
+  .note-link a {
+    color: #fbbf24;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(251, 191, 36, 0.3);
+    padding-bottom: 1px;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: linear-gradient(135deg, #f97316, #fbbf24);
+    color: #0a0a0f;
+    padding: 12px 24px;
+    border-radius: 2px;
+    font-weight: 800;
+    font-size: 12px;
+    box-shadow: 0 8px 32px rgba(249, 115, 22, 0.5);
+    opacity: 0;
+    transition: opacity 0.3s, transform 0.3s;
+    pointer-events: none;
+    z-index: 100;
+    letter-spacing: 0.05em;
+    font-family: 'Orbitron', sans-serif;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- 起動オーバーレイ -->
+<div class="boot-overlay" id="bootOverlay">
+  <div class="typewriter-line">WORK REALITY CHECKER</div>
+  <div class="typewriter-sub">▸ SHACHIKU ANALYSIS · INITIALIZING ◂</div>
+</div>
+
+<div class="container">
+
+  <!-- ヘッダー -->
+  <header class="header">
+    <div class="header-badges">
+      <span class="reality-tag">▶ WORK REALITY CHECK</span>
+      <span class="series-tag">WORK · 01</span>
+    </div>
+    <h1>
+      <span class="h1-line1">SHACHIKU SCORE & LIFE LOSS</span>
+      <span class="h1-line2">社畜度チェッカー<br>＆ 人生損失計算機</span>
+    </h1>
+    <p class="catchphrase">あなたの社畜度は○点。<br><strong>年間○○万円・○○時間</strong>を会社に置いてきています。</p>
+    <p class="subcopy">YesNoチェックじゃない。「社畜が失っている金額」を計算する。</p>
+    <div class="warning-note">⚠️ 会社を批判するためじゃなく、現実を知るためのツールです</div>
+  </header>
+
+  <!-- STEP 01 -->
+  <section class="section">
+    <div class="step-label">STEP 01 · あなたの基本情報</div>
+    <div class="section-title">仕事の前提条件を入力</div>
+
+    <div class="field">
+      <div class="field-label">
+        <span>年収（額面）</span>
+        <span class="req">必須</span>
+      </div>
+      <div class="big-num-display">
+        <span class="big-num">
+          <span class="yen">¥</span><span id="incomeVal">400</span><span class="unit">万円</span>
+        </span>
+      </div>
+      <div class="slider-touch">
+        <input type="range" id="incomeSlider" min="200" max="1500" step="10" value="400">
+      </div>
+      <div class="slider-marks">
+        <span>200万</span><span>500万</span><span>1,000万</span><span>1,500万</span>
+      </div>
+      <div class="live-preview">
+        <span class="lbl">時給換算（所定 / 2,080時間）</span>
+        <span class="val">¥<span id="hourlyVal">1,923</span>/時間</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">
+        <span>雇用形態</span>
+        <span class="req">必須</span>
+      </div>
+      <div class="btn-grid col-2" id="employGrid">
+        <button class="opt-btn active" data-emp="大企業">💼 正社員（大企業）</button>
+        <button class="opt-btn" data-emp="中小">💼 正社員（中小企業）</button>
+        <button class="opt-btn" data-emp="ベンチャー">🏢 正社員（ベンチャー）</button>
+        <button class="opt-btn" data-emp="契約">📋 契約社員・派遣</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">
+        <span>業種</span>
+        <span class="req">必須</span>
+      </div>
+      <div class="btn-grid col-4" id="industryGrid">
+        <button class="opt-btn active" data-ind="IT">💻 IT・Web</button>
+        <button class="opt-btn" data-ind="製造">🏭 製造</button>
+        <button class="opt-btn" data-ind="医療">🏥 医療・介護</button>
+        <button class="opt-btn" data-ind="小売">🛒 小売・飲食</button>
+        <button class="opt-btn" data-ind="金融">🏢 金融・保険</button>
+        <button class="opt-btn" data-ind="教育">🎓 教育・公務員</button>
+        <button class="opt-btn" data-ind="物流">📦 物流・運輸</button>
+        <button class="opt-btn" data-ind="その他">🔧 その他</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">
+        <span>現在の年齢</span>
+        <span class="badge-mini"><span id="ageVal">30</span> 歳</span>
+      </div>
+      <div class="slider-touch">
+        <input type="range" id="ageSlider" min="20" max="60" step="1" value="30">
+      </div>
+      <div class="slider-marks">
+        <span>20</span><span>30</span><span>45</span><span>60</span>
+      </div>
+      <div class="hint">定年65歳までの残り年数 = 生涯損失の倍率</div>
+    </div>
+  </section>
+
+  <!-- STEP 02 -->
+  <section class="section">
+    <div class="step-label">STEP 02 · 社畜度チェック（4カテゴリ・計28項目）</div>
+    <div class="section-title">当てはまるものをすべて選択</div>
+    <p class="hint" style="margin-bottom: 16px;">
+      選んだ項目から <strong style="color:#fbbf24;">「損失額・損失時間」</strong> を自動計算します。
+    </p>
+    <div id="categoryContainer"></div>
+  </section>
+
+  <!-- STEP 03 -->
+  <section class="section">
+    <div class="step-label">STEP 03 · 実態の確認</div>
+    <div class="section-title">残業・有給の実態</div>
+
+    <div class="field">
+      <div class="field-label">
+        <span>実際の月残業時間</span>
+        <span class="badge-mini"><span id="overtimeVal">20</span> h / 月</span>
+      </div>
+      <div class="slider-touch">
+        <input type="range" id="overtimeSlider" min="0" max="100" step="1" value="20">
+      </div>
+      <div class="slider-marks">
+        <span>0h</span><span>45h</span><span>80h</span><span>100h</span>
+      </div>
+      <div class="live-preview">
+        <span class="lbl">実態時給（残業込み）</span>
+        <span class="val" id="actualHourlyPreview">¥<span id="actualHourlyVal">1,754</span>/時間</span>
+      </div>
+      <div class="hint">36協定の上限：月45時間（特別条項で100時間）</div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">
+        <span>年間有給消化日数</span>
+        <span class="req">必須</span>
+      </div>
+      <div class="btn-grid col-4" id="paidLeaveGrid">
+        <button class="opt-btn active" data-pl="0">0〜2日</button>
+        <button class="opt-btn" data-pl="4">3〜5日</button>
+        <button class="opt-btn" data-pl="8">6〜10日</button>
+        <button class="opt-btn" data-pl="13">11日以上</button>
+      </div>
+      <div class="hint">法定付与（中堅社員）は約14日／年。差分が損失になります。</div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">
+        <span>現在の満足度</span>
+        <span class="badge-mini"><span id="satVal">40</span> / 100</span>
+      </div>
+      <div class="slider-touch">
+        <input type="range" id="satSlider" min="0" max="100" step="5" value="40">
+      </div>
+      <div class="slider-marks">
+        <span>今すぐ辞めたい</span>
+        <span>50</span>
+        <span>充実してる</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ミニフロート -->
+  <div class="mini-score" id="miniScore">
+    <div class="row">
+      <span class="lbl">SCORE</span>
+      <span class="val" id="miniScoreNum">0</span>
+    </div>
+    <div class="row">
+      <span class="lbl">LOSS/年</span>
+      <span class="val yen" id="miniLossNum">¥0</span>
+    </div>
+  </div>
+
+  <!-- CTA -->
+  <div class="cta-wrap" id="ctaWrap">
+    <button class="cta-btn" id="calcBtn">📊 社畜度と損失額を計算する</button>
+  </div>
+
+  <!-- 結果 -->
+  <div id="resultArea">
+
+    <!-- ① メイン -->
+    <div class="result-block">
+      <div class="main-result lv-4" id="mainResult">
+        <div class="main-grid">
+          <div class="main-cell score">
+            <div class="lbl">▸ SHACHIKU SCORE</div>
+            <div class="num"><span id="resultScore">0</span><span class="unit">/100</span></div>
+            <div class="sub">▸ 社畜スコア</div>
+          </div>
+          <div class="main-cell loss">
+            <div class="lbl">▸ ANNUAL LOSS</div>
+            <div class="num"><span class="yen-prefix">¥</span><span id="resultLoss">0</span><span class="unit">万</span></div>
+            <div class="sub">▸ 年間損失額</div>
+          </div>
+        </div>
+        <div class="main-divider"></div>
+        <div class="main-level">
+          <div class="level-badge" id="levelBadge">
+            <span class="icon" id="levelIcon">🟠</span>
+            <span id="levelName">上級社畜</span>
+          </div>
+          <div class="level-msg" id="levelMsg">かなりの時間とお金を会社に置いてきています</div>
+          <div class="percentile">日本のサラリーマンの <strong id="percentile">上位30%</strong> です</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ② 損失内訳 -->
+    <div class="result-block">
+      <div class="loss-cards-section">
+        <div class="loss-cards-title">▸ LOSS BREAKDOWN · 損失内訳</div>
+        <div class="loss-cards-sub">各カードをタップすると計算根拠が表示されます</div>
+        <div class="loss-cards-wrap" id="lossCardsWrap"></div>
+      </div>
+    </div>
+
+    <!-- ③ 生涯損失 -->
+    <div class="result-block">
+      <div class="lifetime-card">
+        <div class="calc-line">今 <span class="hl"><span id="lifeAgeNow">30</span>歳</span> → 定年65歳まで あと <span class="hl"><span id="lifeYears">35</span>年</span></div>
+        <div style="font-size: 11px; color: #94a3b8; margin-bottom: 6px;">▸ 生涯の損失合計</div>
+        <div class="lifetime-amount"><span class="yen">¥</span><span id="lifeLoss">0</span><span class="unit">万円</span></div>
+        <div class="lifetime-conv-title">▸ これで買えたもの</div>
+        <div class="lifetime-conv-grid">
+          <div class="lifetime-conv-item">
+            <span class="emoji">✈️</span>
+            <div class="lbl">旅行（20万/回）</div>
+            <div class="val"><span id="convTravel">0</span><span class="unit">回分</span></div>
+          </div>
+          <div class="lifetime-conv-item">
+            <span class="emoji">🚗</span>
+            <div class="lbl">車（200万/台）</div>
+            <div class="val"><span id="convCar">0</span><span class="unit">台分</span></div>
+          </div>
+          <div class="lifetime-conv-item">
+            <span class="emoji">🏠</span>
+            <div class="lbl">住宅頭金（500万）</div>
+            <div class="val"><span id="convHouse">0</span><span class="unit">%分</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ④ レーダー -->
+    <div class="result-block">
+      <div class="radar-card">
+        <div class="radar-title">▸ 4-AXIS SHACHIKU RADAR</div>
+        <div class="radar-sub">カテゴリ別の社畜度（最高軸は最重要バッジ）</div>
+        <svg class="radar-svg" id="radarSvg" viewBox="0 0 320 320" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div class="radar-legend" id="radarLegend"></div>
+      </div>
+    </div>
+
+    <!-- ⑤ 時給比較 -->
+    <div class="result-block">
+      <div class="hourly-card">
+        <div class="hourly-title">⏱️ あなたが本来もらえるはずだった時給</div>
+        <div class="hourly-grid">
+          <div class="hourly-cell">
+            <div class="lbl">▸ 所定時給（書面上）</div>
+            <div class="val"><span class="yen">¥</span><span id="hStd">0</span><span class="unit">/時間</span></div>
+          </div>
+          <div class="hourly-cell actual">
+            <div class="lbl">▸ 実態時給（残業込み）</div>
+            <div class="val"><span class="yen">¥</span><span id="hAct">0</span><span class="unit">/時間</span></div>
+          </div>
+        </div>
+        <div class="hourly-conclusion">
+          あなたは書面の <span class="num"><span id="hPct">100</span>%</span> の時給で働いています。<br>
+          月に <span class="hl">¥<span id="hMonthly">0</span></span> 分のサービスを会社に提供している計算です。
+        </div>
+      </div>
+    </div>
+
+    <!-- ⑥ アクション -->
+    <div class="result-block">
+      <div class="action-card">
+        <div class="action-tag">▶ ONE ACTION TO ESCAPE</div>
+        <div class="action-title" id="actionTitle">社畜から抜け出す1アクション</div>
+        <div class="action-target">最も損失が大きいカテゴリ：<span class="hl" id="actionTarget">―</span></div>
+        <div class="action-body">
+          <div class="step" id="actionStep">今週から試せること</div>
+          <div class="desc" id="actionDesc">―</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ⑦ 日本の労働統計 -->
+    <div class="result-block">
+      <div class="stat-panel">
+        <div class="stat-panel-title">▸ JAPAN LABOR DATA · 2024</div>
+        <div class="stat-panel-sub">日本の労働実態（比較用データ）</div>
+        <div class="stat-row"><span class="lbl">月平均残業時間（管理職除く）</span><span class="val">約20h</span></div>
+        <div class="stat-row"><span class="lbl">有給消化率</span><span class="val">約62%</span></div>
+        <div class="stat-row danger"><span class="lbl">「仕事が好き」の割合</span><span class="val">約6%</span></div>
+        <div class="stat-row danger"><span class="lbl">過労死認定件数 / 年</span><span class="val">約300件</span></div>
+        <div class="stat-row"><span class="lbl">「転職したい」割合</span><span class="val">約43%</span></div>
+        <div class="stat-row danger"><span class="lbl">実際に転職する割合</span><span class="val">約11%</span></div>
+      </div>
+    </div>
+
+    <!-- シェア -->
+    <div class="result-block">
+      <div class="share-row">
+        <button class="share-btn primary" id="copyBtn">📋 結果をコピー</button>
+        <button class="share-btn" id="tweetBtn">𝕏 でシェア</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- フッター -->
+  <footer>
+    <div class="footer-title">▸ TAKUMA</div>
+    <div class="footer-desc">人生を数値化するメディア</div>
+
+    <div class="disclaimer-block">
+      <div class="ttl">⚠ DISCLAIMER · 免責事項</div>
+      <ul>
+        <li>計算値はすべて概算です</li>
+        <li>残業代・有給の計算は労働基準法の規定をもとにした目安値です</li>
+        <li>実際の未払い残業代の請求は、弁護士・社労士にご相談ください</li>
+        <li>本ツールは会社批判のためではなく、現実を可視化するためのものです</li>
+      </ul>
+    </div>
+
+    <div class="sister-section">
+      <div class="sister-label">▸ WORK REALITY SERIES</div>
+      <a class="sister-link" href="../tedori_shock_keisan/index.html">
+        <span>💴 手取り額 ショック計算機</span>
+        <span class="price free">無料</span>
+        <span class="arrow">→</span>
+      </a>
+      <a class="sister-link" href="../zangyou_michibarai_checker/index.html">
+        <span>🚨 残業代 未払い発見チェッカー</span>
+        <span class="price">¥500</span>
+        <span class="arrow">→</span>
+      </a>
+      <a class="sister-link" href="../tenshoku_timing_max/index.html">
+        <span>💼 転職 最適タイミング 手取り最大化判定</span>
+        <span class="price">¥500</span>
+        <span class="arrow">→</span>
+      </a>
+      <a class="sister-link disabled">
+        <span>📅 有給消化率 機会損失計算機</span>
+        <span class="price soon">近日</span>
+        <span class="arrow">→</span>
+      </a>
+    </div>
+
+    <div class="note-link">
+      <a href="https://note.com/nissy1007" target="_blank" rel="noopener">▷ note.com/nissy1007</a>
+    </div>
+    <div style="margin-top:14px;font-size:10px;color:#475569;">© Shachiku Score & Life Loss Calculator · Work Reality Series</div>
+  </footer>
+</div>
+
+<div class="toast" id="toast">COPIED</div>
+
+<script>
+'use strict';
+
+/* ========== カテゴリ・項目定義 ========== */
+const CATEGORIES = [
+  {
+    id: 'A', emoji: '⏰', name: '時間の社畜度', weight: 30,
+    items: [
+      { id: 'A1', text: '月の残業が20時間を超えることが多い', loss: null },
+      { id: 'A2', text: '残業代が出ない（サービス残業）またはみなし残業で損している', loss: 'service_overtime' },
+      { id: 'A3', text: '有給休暇を年間5日以上消化できていない', loss: null },
+      { id: 'A4', text: '昼休みに仕事をすることがある（実質の休憩30分以下）', loss: 'lunch' },
+      { id: 'A5', text: '休日にメール・Slackを確認・返信することがある', loss: null },
+      { id: 'A6', text: '休日出勤が月1回以上ある（代休なし or 振休で終わり）', loss: 'holiday_work' },
+      { id: 'A7', text: '始業30分以上前に出社している（準備・朝礼など）', loss: 'early_in' },
+      { id: 'A8', text: '退勤後も仕事のことを考えてしまい、完全に切り替えられない', loss: null },
+    ]
+  },
+  {
+    id: 'B', emoji: '💰', name: '金銭の社畜度', weight: 25,
+    items: [
+      { id: 'B1', text: '自腹で仕事道具・書籍・研修を買っている', loss: 'self_pay' },
+      { id: 'B2', text: '交通費が全額支給されていない or 上限がある', loss: null },
+      { id: 'B3', text: '給与が3年以上ほぼ変わっていない', loss: null },
+      { id: 'B4', text: '昇給が年1回・数千円レベルで止まっている', loss: null },
+      { id: 'B5', text: '残業代の計算基礎に手当・賞与が入っていない（実質的な低単価）', loss: null },
+      { id: 'B6', text: '転勤・引越し費用を自己負担したことがある', loss: null },
+      { id: 'B7', text: '資格取得・スキルアップの費用が自己負担', loss: null },
+    ]
+  },
+  {
+    id: 'C', emoji: '🧠', name: '精神の社畜度', weight: 30,
+    items: [
+      { id: 'C1', text: '「断れない」雰囲気があり、仕事を断ったことがほぼない', loss: null },
+      { id: 'C2', text: '理不尽な指示でも「仕方ない」と受け入れてしまう', loss: null },
+      { id: 'C3', text: '上司・会社への不満を言えない環境がある', loss: null },
+      { id: 'C4', text: '「石の上にも3年」「根性で乗り越える」が美徳とされている', loss: null },
+      { id: 'C5', text: '自分の仕事量がおかしいと思いながら言い出せない', loss: null },
+      { id: 'C6', text: '休むことへの罪悪感がある（有給を申請しにくい）', loss: null },
+      { id: 'C7', text: '仕事が原因で体調を崩したことがある（胃痛・不眠・頭痛など）', loss: null },
+    ]
+  },
+  {
+    id: 'D', emoji: '📈', name: 'キャリアの社畜度', weight: 15,
+    items: [
+      { id: 'D1', text: '転職を考えたことはあるが、具体的に動いたことがない', loss: null },
+      { id: 'D2', text: '今の会社以外でも通用するスキルが身についていない気がする', loss: null },
+      { id: 'D3', text: '「会社のために」自分のやりたいことを後回しにしている', loss: null },
+      { id: 'D4', text: '副業・自己投資の時間がまったく取れない', loss: null },
+      { id: 'D5', text: '5年後・10年後のキャリアが描けない', loss: null },
+      { id: 'D6', text: '会社の評価基準が不透明で、何を頑張れば評価されるかわからない', loss: null },
+    ]
+  },
+];
+
+/* ========== 状態 ========== */
+const state = {
+  income: 400,
+  employ: '大企業',
+  industry: 'IT',
+  age: 30,
+  checked: {},
+  overtime: 20,
+  paidLeave: 0,
+  satisfaction: 40,
+};
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => document.querySelectorAll(s);
+const fmt = (n) => Math.round(n).toLocaleString('ja-JP');
+
+function updateSliderBg(slider) {
+  const min = parseFloat(slider.min);
+  const max = parseFloat(slider.max);
+  const val = parseFloat(slider.value);
+  const pct = ((val - min) / (max - min)) * 100;
+  slider.style.setProperty('--pct', pct + '%');
+}
+
+/* ========== カテゴリ描画 ========== */
+function renderCategories() {
+  const c = $('#categoryContainer');
+  c.innerHTML = '';
+  CATEGORIES.forEach(cat => {
+    const block = document.createElement('div');
+    block.className = 'category-block';
+    block.innerHTML = `
+      <div class="category-head">
+        <div class="category-name"><span class="emoji">${cat.emoji}</span>カテゴリ${cat.id}：${cat.name}</div>
+        <div class="category-count" id="catCount-${cat.id}">0 / ${cat.items.length}</div>
+      </div>
+      <div class="check-list">
+        ${cat.items.map(it => `
+          <label class="check-row">
+            <input type="checkbox" data-item="${it.id}">
+            <span>${it.text}</span>
+            ${it.loss ? '<span class="yen-tag">💰 損失あり</span>' : ''}
+          </label>
+        `).join('')}
+      </div>
+    `;
+    c.appendChild(block);
+  });
+  $$('.check-list input[type="checkbox"]').forEach(cb => {
+    cb.addEventListener('change', () => {
+      cb.closest('.check-row').classList.toggle('checked', cb.checked);
+      state.checked[cb.dataset.item] = cb.checked;
+      updateCategoryCounts();
+      updateMiniScore();
+    });
+  });
+}
+
+function updateCategoryCounts() {
+  CATEGORIES.forEach(cat => {
+    const count = cat.items.filter(it => state.checked[it.id]).length;
+    const el = $(`#catCount-${cat.id}`);
+    if (el) {
+      el.textContent = `${count} / ${cat.items.length}`;
+      el.classList.toggle('has', count > 0 && count < Math.ceil(cat.items.length * 0.6));
+      el.classList.toggle('high', count >= Math.ceil(cat.items.length * 0.6));
+    }
+  });
+}
+renderCategories();
+
+/* ========== ボタングループ ========== */
+function bindGrid(selector, attr, stateKey) {
+  const grid = document.querySelector(selector);
+  grid.querySelectorAll('.opt-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      grid.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state[stateKey] = btn.dataset[attr];
+      updateMiniScore();
+    });
+  });
+}
+bindGrid('#employGrid', 'emp', 'employ');
+bindGrid('#industryGrid', 'ind', 'industry');
+bindGrid('#paidLeaveGrid', 'pl', 'paidLeave');
+
+/* スライダー */
+const incSlider = $('#incomeSlider');
+incSlider.addEventListener('input', () => {
+  state.income = parseInt(incSlider.value, 10);
+  $('#incomeVal').textContent = state.income;
+  updateSliderBg(incSlider);
+  updateRealtime();
+});
+updateSliderBg(incSlider);
+
+const ageSlider = $('#ageSlider');
+ageSlider.addEventListener('input', () => {
+  state.age = parseInt(ageSlider.value, 10);
+  $('#ageVal').textContent = state.age;
+  updateSliderBg(ageSlider);
+  updateMiniScore();
+});
+updateSliderBg(ageSlider);
+
+const otSlider = $('#overtimeSlider');
+otSlider.addEventListener('input', () => {
+  state.overtime = parseInt(otSlider.value, 10);
+  $('#overtimeVal').textContent = state.overtime;
+  updateSliderBg(otSlider);
+  updateRealtime();
+  updateMiniScore();
+});
+updateSliderBg(otSlider);
+
+const satSlider = $('#satSlider');
+satSlider.addEventListener('input', () => {
+  state.satisfaction = parseInt(satSlider.value, 10);
+  $('#satVal').textContent = state.satisfaction;
+  updateSliderBg(satSlider);
+});
+updateSliderBg(satSlider);
+
+/* PaidLeave は数値に変換 */
+$$('#paidLeaveGrid .opt-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.paidLeave = parseInt(btn.dataset.pl, 10);
+    updateMiniScore();
+  });
+});
+
+/* リアルタイム */
+function updateRealtime() {
+  const stdHourly = state.income * 10000 / 2080;
+  $('#hourlyVal').textContent = fmt(stdHourly);
+  // 実態時給
+  const actAnnualHours = 2080 + state.overtime * 12;
+  const actHourly = state.income * 10000 / actAnnualHours;
+  $('#actualHourlyVal').textContent = fmt(actHourly);
+  const preview = $('#actualHourlyPreview');
+  if (actHourly < stdHourly * 0.85) preview.classList.add('warn');
+  else preview.classList.remove('warn');
+  updateMiniScore();
+}
+updateRealtime();
+
+/* ========== 計算 ========== */
+function calculate() {
+  const stdHourly = state.income * 10000 / 2080;
+  const actAnnualHours = 2080 + state.overtime * 12;
+  const actHourly = state.income * 10000 / actAnnualHours;
+
+  // 損失計算
+  const losses = {};
+
+  // サービス残業
+  losses.service_overtime = state.checked.A2
+    ? Math.round(stdHourly * state.overtime * 1.25 * 12) : 0;
+
+  // 有給未消化
+  const legalDays = 14; // 中堅社員想定
+  const unusedDays = Math.max(0, legalDays - state.paidLeave);
+  losses.paid_leave = Math.round(stdHourly * 8 * unusedDays);
+
+  // 昼休み侵食
+  losses.lunch = state.checked.A4
+    ? Math.round(stdHourly * 0.5 * 240) : 0;
+
+  // 休日出勤
+  losses.holiday_work = state.checked.A6
+    ? Math.round(stdHourly * 8 * 1.35 * 12) : 0;
+
+  // 早出
+  losses.early_in = state.checked.A7
+    ? Math.round(stdHourly * 0.5 * 240) : 0;
+
+  // 自腹
+  losses.self_pay = state.checked.B1 ? 50000 : 0;
+
+  const totalLoss = Object.values(losses).reduce((s, v) => s + v, 0);
+  const lossMan = Math.round(totalLoss / 10000);
+
+  // 社畜スコア
+  const counts = {};
+  CATEGORIES.forEach(cat => {
+    counts[cat.id] = cat.items.filter(it => state.checked[it.id]).length;
+  });
+  const scoreA = (counts.A / 8) * 30;
+  const scoreB = (counts.B / 7) * 25;
+  const scoreC = (counts.C / 7) * 30;
+  const scoreD = (counts.D / 6) * 15;
+
+  let overtimeBonus = 0;
+  if (state.overtime >= 80) overtimeBonus = 15;
+  else if (state.overtime >= 60) overtimeBonus = 10;
+  else if (state.overtime >= 40) overtimeBonus = 5;
+
+  const finalScore = Math.min(100, Math.round(scoreA + scoreB + scoreC + scoreD + overtimeBonus));
+
+  // パーセンタイル
+  let percentile;
+  if (finalScore >= 85) percentile = '上位5%';
+  else if (finalScore >= 70) percentile = '上位15%';
+  else if (finalScore >= 55) percentile = '上位30%';
+  else if (finalScore >= 40) percentile = '上位50%';
+  else if (finalScore >= 25) percentile = '上位70%';
+  else percentile = '上位90%';
+
+  // レベル
+  let level, icon, name, msg;
+  if (finalScore < 20) { level = 1; icon = '🟢'; name = '自由人'; msg = '社畜度は低い。ホワイトな働き方ができています'; }
+  else if (finalScore < 40) { level = 2; icon = '🔵'; name = 'ゆる社畜'; msg = '一部に社畜的な要素があります'; }
+  else if (finalScore < 55) { level = 3; icon = '🟡'; name = '中級社畜'; msg = '平均的な日本のサラリーマンの社畜度です'; }
+  else if (finalScore < 70) { level = 4; icon = '🟠'; name = '上級社畜'; msg = 'かなりの時間とお金を会社に置いてきています'; }
+  else if (finalScore < 85) { level = 5; icon = '🔴'; name = '重度社畜'; msg = '今すぐ何か1つ変えることを推奨します'; }
+  else { level = 6; icon = '💀'; name = '社畜極致'; msg = 'このペースを続けると、体が先に限界を迎えます'; }
+
+  // 生涯損失
+  const years = Math.max(0, 65 - state.age);
+  const lifeLoss = totalLoss * years;
+  const lifeMan = Math.round(lifeLoss / 10000);
+
+  // カテゴリ別スコア（レーダー用、0-100）
+  const catRadar = {
+    A: (counts.A / 8) * 100,
+    B: (counts.B / 7) * 100,
+    C: (counts.C / 7) * 100,
+    D: (counts.D / 6) * 100,
+  };
+
+  return {
+    finalScore, lossMan, totalLoss, losses, percentile,
+    level, icon, name, msg,
+    stdHourly, actHourly,
+    years, lifeLoss, lifeMan,
+    catRadar, counts,
+    unusedDays,
+  };
+}
+
+/* ========== ミニスコア更新 ========== */
+function updateMiniScore() {
+  const r = calculate();
+  $('#miniScoreNum').textContent = r.finalScore;
+  $('#miniLossNum').textContent = '¥' + r.lossMan + '万';
+  if ($('#resultArea').classList.contains('show')) {
+    renderResults(true);
+  }
+}
+
+/* ========== 結果描画 ========== */
+function renderResults(silent) {
+  const r = calculate();
+
+  // ① メイン
+  const mr = $('#mainResult');
+  mr.className = 'main-result lv-' + r.level;
+  $('#levelIcon').textContent = r.icon;
+  $('#levelName').textContent = r.name;
+  $('#levelMsg').textContent = r.msg;
+  $('#percentile').textContent = r.percentile;
+  if (!silent) {
+    animateNumber($('#resultScore'), r.finalScore, 1500);
+    animateNumber($('#resultLoss'), r.lossMan, 1500);
+  } else {
+    $('#resultScore').textContent = r.finalScore;
+    $('#resultLoss').textContent = r.lossMan;
+  }
+
+  // ② 損失内訳
+  renderLossCards(r);
+
+  // ③ 生涯損失
+  $('#lifeAgeNow').textContent = state.age;
+  $('#lifeYears').textContent = r.years;
+  if (!silent) {
+    animateNumber($('#lifeLoss'), r.lifeMan, 1500);
+  } else {
+    $('#lifeLoss').textContent = r.lifeMan;
+  }
+  $('#convTravel').textContent = Math.floor(r.lifeLoss / 200000);
+  $('#convCar').textContent = Math.floor(r.lifeLoss / 2000000);
+  $('#convHouse').textContent = Math.round(r.lifeLoss / 5000000 * 100);
+
+  // ④ レーダー
+  renderRadar(r);
+
+  // ⑤ 時給比較
+  $('#hStd').textContent = fmt(r.stdHourly);
+  $('#hAct').textContent = fmt(r.actHourly);
+  const pct = Math.round(r.actHourly / r.stdHourly * 100);
+  $('#hPct').textContent = pct;
+  const monthlyDiff = Math.round((r.stdHourly - r.actHourly) * state.overtime);
+  $('#hMonthly').textContent = fmt(Math.max(0, monthlyDiff));
+
+  // ⑥ アクション
+  renderAction(r);
+}
+
+/* 損失カード */
+function renderLossCards(r) {
+  const cards = [
+    { id: 'service_overtime', emoji: '⏰', name: 'サービス残業', basis: `所定時給 ¥${fmt(r.stdHourly)} × 残業 ${state.overtime}h × 1.25倍 × 12ヶ月` },
+    { id: 'paid_leave', emoji: '💰', name: '有給未消化', basis: `所定時給 ¥${fmt(r.stdHourly)} × 8h × ${r.unusedDays}日（法定14日 - 消化${state.paidLeave}日）` },
+    { id: 'lunch', emoji: '☀️', name: '昼休み侵食', basis: `所定時給 ¥${fmt(r.stdHourly)} × 0.5h × 年240日` },
+    { id: 'early_in', emoji: '🌅', name: '早出損失', basis: `所定時給 ¥${fmt(r.stdHourly)} × 0.5h × 年240日` },
+    { id: 'holiday_work', emoji: '📅', name: '休日出勤', basis: `所定時給 ¥${fmt(r.stdHourly)} × 8h × 1.35倍 × 月1回 × 12ヶ月` },
+    { id: 'self_pay', emoji: '🛠️', name: '自腹支出', basis: '年間 5万円 概算（書籍・資格・道具など）' },
+  ];
+  const c = $('#lossCardsWrap');
+  c.innerHTML = cards.map(card => {
+    const v = r.losses[card.id] || 0;
+    return `
+      <div class="loss-card ${v === 0 ? 'zero' : ''}" data-card="${card.id}">
+        <div class="loss-card-head">
+          <span class="emoji">${card.emoji}</span>
+          <span class="name">${card.name}</span>
+        </div>
+        <div class="loss-card-amount">
+          <span class="yen">¥</span>${fmt(v)}<span class="unit"> /年</span>
+        </div>
+        <div class="loss-card-tap">▸ TAP FOR DETAILS</div>
+        <div class="loss-card-basis">📐 計算根拠：${card.basis}</div>
+      </div>
+    `;
+  }).join('');
+  c.querySelectorAll('.loss-card').forEach(card => {
+    card.addEventListener('click', () => card.classList.toggle('open'));
+  });
+}
+
+/* レーダー */
+function renderRadar(r) {
+  const svg = $('#radarSvg');
+  const cx = 160, cy = 160, rad = 110;
+  const values = [r.catRadar.A, r.catRadar.B, r.catRadar.C, r.catRadar.D];
+  const labels = ['⏰', '💰', '🧠', '📈'];
+  const names = ['時間', '金銭', '精神', 'キャリア'];
+
+  let html = '';
+  // グリッド（4軸 = 四角形）
+  [0.25, 0.5, 0.75, 1.0].forEach(scale => {
+    const pts = [];
+    for (let i = 0; i < 4; i++) {
+      const angle = -Math.PI / 2 + (2 * Math.PI / 4) * i;
+      const x = cx + Math.cos(angle) * rad * scale;
+      const y = cy + Math.sin(angle) * rad * scale;
+      pts.push(`${x},${y}`);
+    }
+    html += `<polygon points="${pts.join(' ')}" fill="none" stroke="#3a1a00" stroke-width="1" opacity="${0.4 + scale * 0.4}"/>`;
+  });
+  // 軸
+  for (let i = 0; i < 4; i++) {
+    const angle = -Math.PI / 2 + (2 * Math.PI / 4) * i;
+    const x = cx + Math.cos(angle) * rad;
+    const y = cy + Math.sin(angle) * rad;
+    html += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#3a1a00" stroke-width="1" opacity="0.5"/>`;
+  }
+  // 値ポリゴン
+  const valPts = [];
+  for (let i = 0; i < 4; i++) {
+    const angle = -Math.PI / 2 + (2 * Math.PI / 4) * i;
+    const scale = values[i] / 100;
+    const x = cx + Math.cos(angle) * rad * scale;
+    const y = cy + Math.sin(angle) * rad * scale;
+    valPts.push(`${x},${y}`);
+  }
+  html += `<polygon points="${valPts.join(' ')}" fill="rgba(249, 115, 22, 0.25)" stroke="#f97316" stroke-width="2" stroke-linejoin="round">
+    <animate attributeName="opacity" from="0" to="1" dur="1.5s" fill="freeze"/>
+  </polygon>`;
+  // ドット
+  const maxIdx = values.indexOf(Math.max(...values));
+  for (let i = 0; i < 4; i++) {
+    const angle = -Math.PI / 2 + (2 * Math.PI / 4) * i;
+    const scale = values[i] / 100;
+    const x = cx + Math.cos(angle) * rad * scale;
+    const y = cy + Math.sin(angle) * rad * scale;
+    const isMax = i === maxIdx && values[i] > 0;
+    html += `<circle cx="${x}" cy="${y}" r="${isMax ? 7 : 5}" fill="${isMax ? '#ef4444' : '#fbbf24'}" stroke="#0a0a0f" stroke-width="2"/>`;
+  }
+  // ラベル
+  for (let i = 0; i < 4; i++) {
+    const angle = -Math.PI / 2 + (2 * Math.PI / 4) * i;
+    const lx = cx + Math.cos(angle) * (rad + 22);
+    const ly = cy + Math.sin(angle) * (rad + 22) + 6;
+    html += `<text x="${lx}" y="${ly}" text-anchor="middle" font-size="20">${labels[i]}</text>`;
+    const lx2 = cx + Math.cos(angle) * (rad + 42);
+    const ly2 = cy + Math.sin(angle) * (rad + 42) + 4;
+    html += `<text x="${lx2}" y="${ly2}" text-anchor="middle" fill="#94a3b8" font-size="11" font-weight="700">${names[i]}</text>`;
+  }
+  svg.innerHTML = html;
+
+  // 凡例
+  $('#radarLegend').innerHTML = ['A', 'B', 'C', 'D'].map((id, i) => {
+    const isTop = i === maxIdx && values[i] > 0;
+    return `
+      <div class="legend-item ${isTop ? 'top' : ''}">
+        <span class="lbl">${labels[i]} ${names[i]}</span>
+        ${isTop ? '<span class="badge">⚠ 最重要</span>' : ''}
+        <span class="val">${Math.round(values[i])}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+/* アクション */
+function renderAction(r) {
+  // 最大カテゴリ判定
+  const cats = ['A', 'B', 'C', 'D'];
+  const maxId = cats.reduce((max, id) => r.catRadar[id] > r.catRadar[max] ? id : max, 'A');
+  const ACTIONS = {
+    A: {
+      target: '時間の社畜度',
+      step: '今週から試せること',
+      desc: '<strong style="color:#fbbf24;">退勤時刻をスマホのカレンダーに毎日記録する</strong>。<br>記録するだけで「残業の見える化」ができます。1ヶ月分が揃ったら、<strong>交渉・転職の根拠</strong>になります。'
+    },
+    B: {
+      target: '金銭の社畜度',
+      step: '今週から試せること',
+      desc: '<strong style="color:#fbbf24;">給与明細の「残業代の計算基礎」を確認する</strong>。<br>基本給のみで計算されている場合、<strong>未払い残業代が発生している可能性</strong>があります。明細を3年分保管しておくと、後で請求の根拠になります。'
+    },
+    C: {
+      target: '精神の社畜度',
+      step: '今週から試せること',
+      desc: '<strong style="color:#fbbf24;">「断れなかった仕事」を1週間メモする</strong>。<br>断れない理由を言語化すると、<strong>次に断る言葉が見つかりやすく</strong>なります。「今、別の優先案件があって」など、定型句を準備しておくのが効果的。'
+    },
+    D: {
+      target: 'キャリアの社畜度',
+      step: '今週から試せること',
+      desc: '<strong style="color:#fbbf24;">転職サイトに登録だけしてみる</strong>（応募しなくていい）。<br>今の市場価値を知るだけで、<strong>社内交渉の根拠</strong>になります。スカウト型（ビズリーチ等）に登録すると、第三者視点の年収目安が見えます。'
+    },
+  };
+  const a = ACTIONS[maxId];
+  $('#actionTarget').textContent = a.target;
+  $('#actionStep').textContent = a.step;
+  $('#actionDesc').innerHTML = a.desc;
+}
+
+/* カウントアップ */
+function animateNumber(el, target, duration) {
+  const start = parseFloat(String(el.textContent).replace(/[,]/g, '')) || 0;
+  const startTime = performance.now();
+  function step(now) {
+    const t = Math.min(1, (now - startTime) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    const cur = start + (target - start) * eased;
+    el.textContent = fmt(cur);
+    if (t < 1) requestAnimationFrame(step);
+    else el.textContent = fmt(target);
+  }
+  requestAnimationFrame(step);
+}
+
+/* CTA */
+$('#calcBtn').addEventListener('click', () => {
+  const ra = $('#resultArea');
+  const isFirst = !ra.classList.contains('show');
+  ra.classList.add('show');
+  $('#ctaWrap').classList.add('calculated');
+  $('#calcBtn').innerHTML = '↻ 再計算する';
+  renderResults(false);
+  if (isFirst) {
+    setTimeout(() => $('#mainResult').scrollIntoView({ behavior: 'smooth', block: 'start' }), 200);
+  }
+});
+
+/* シェア */
+function buildShareText() {
+  const r = calculate();
+  return `【社畜度チェッカー＆人生損失計算機】
+
+社畜スコア：${r.finalScore}/100
+${r.icon} ${r.name}
+日本の上位 ${r.percentile.replace('上位', '')}
+
+年間損失：¥${r.lossMan}万円
+定年65歳までの生涯損失：¥${r.lifeMan}万円
+
+#社畜度チェッカー #人生損失`;
+}
+
+$('#copyBtn').addEventListener('click', async () => {
+  const text = buildShareText();
+  try { await navigator.clipboard.writeText(text); showToast('COPIED'); }
+  catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('COPIED');
+  }
+});
+
+$('#tweetBtn').addEventListener('click', () => {
+  const text = encodeURIComponent(buildShareText());
+  const url = encodeURIComponent(location.href);
+  window.open(`https://twitter.com/intent/tweet?text=${text}&url=${url}`, '_blank', 'noopener');
+});
+
+function showToast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+/* 起動オーバーレイ削除 */
+setTimeout(() => {
+  const ov = document.getElementById('bootOverlay');
+  if (ov) ov.remove();
+}, 2500);
+
+updateMiniScore();
+</script>
+</body>
+</html>
